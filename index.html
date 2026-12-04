@@ -68,6 +68,7 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
       <div class="go">
         <button class="b1" id="btnMic">Jugar con mi instrumento</button>
         <button class="b2" id="btnTouch">Probar con el dedo</button>
+        <button class="b2" id="btnTune">Afinador</button>
         <button class="b2" id="btnRank">Ranking</button>
       </div>
       <p class="err" id="err"></p>
@@ -190,6 +191,19 @@ function listen(){
   if(stable.lane===best)stable.n++;else{stable.lane=best;stable.n=1}
   if(stable.n>=2)setLane(best);
 }
+/* ---------- afinador (fuera del juego) ---------- */
+let tuneOn=false;
+function tuneUpdate(){const f=pitch(),nd=$("needle");
+  if(f<0){nd.classList.remove("live");return}
+  const open=INST[inst].open;let bi=0,bc=1e9;
+  open.forEach((m,i)=>{const c=1200*Math.log2(f/hz(m));if(Math.abs(c)<Math.abs(bc)){bc=c;bi=i}});
+  let name,c;
+  if(Math.abs(bc)<=100){name=`Cuerda ${STR[bi].toLowerCase()}`;c=bc;setLane(bi)}
+  else{const mm=69+12*Math.log2(f/440),n=Math.round(mm);name=`Nota ${NN[((n%12)+12)%12]}`;c=(mm-n)*100}
+  const ab=Math.abs(c);nd.classList.add("live");nd.style.left=(50+Math.max(-50,Math.min(50,c)))+"%";
+  $("tunTxt").textContent=`${name} · ${ab<5?"¡afinada!":c>0?"alta "+Math.round(ab)+" cents":"baja "+Math.round(ab)+" cents"} · ${f.toFixed(1)} Hz`}
+function tuneLoop(){if(!tuneOn||running)return;tuneUpdate();requestAnimationFrame(tuneLoop)}
+function stopTune(){tuneOn=false;$("btnTune").textContent="Afinador";$("tunTxt").textContent="Tocá una cuerda";$("needle").classList.remove("live")}
 const mult=()=>lastCents===null?1:Math.abs(lastCents)<10?3:Math.abs(lastCents)<25?2:1;
 
 /* ---------- juego ---------- */
@@ -299,8 +313,11 @@ $("bBack").onclick=()=>{$("board").hidden=true;$("menu").hidden=false};
     let first=true;au.onAuthStateChanged(fb.auth,async u=>{await loadUser(u);who();if(first){first=false;if(!me&&!running)showLogin()}});
   }catch(x){who()}})();
 /* ---------- controles ---------- */
-$("btnMic").onclick=async()=>{$("err").textContent="";try{if(!ac)await startMic();await ac.resume();mode="mic";start()}catch(e){$("err").textContent="No pude usar el micrófono. Revisá que el navegador tenga permiso, o probá con el dedo."}};
-$("btnTouch").onclick=()=>{mode="touch";start()};
+$("btnMic").onclick=async()=>{$("err").textContent="";try{if(!ac)await startMic();await ac.resume();stopTune();mode="mic";start()}catch(e){$("err").textContent="No pude usar el micrófono. Revisá que el navegador tenga permiso, o probá con el dedo."}};
+$("btnTouch").onclick=()=>{stopTune();mode="touch";start()};
+$("btnTune").onclick=async()=>{if(tuneOn){stopTune();return}$("err").textContent="";
+  try{if(!ac)await startMic();await ac.resume();tuneOn=true;$("btnTune").textContent="Parar afinador";$("tunTxt").textContent="Tocá una cuerda…";tuneLoop()}
+  catch(e){$("err").textContent="No pude usar el micrófono. Revisá que el navegador tenga permiso."}};
 $("btnAgain").onclick=start;
 $("btnMenu").onclick=()=>{$("end").hidden=true;$("menu").hidden=false};
 cv.addEventListener("pointerdown",e=>{if(!running)return;const r=cv.getBoundingClientRect();setLane(Math.max(0,Math.min(NL-1,Math.floor((e.clientX-r.left)/r.width*NL))))});
