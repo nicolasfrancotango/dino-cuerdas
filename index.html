@@ -17,6 +17,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+[hidden]{display:none!important}
 button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -34,6 +35,7 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
 .over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;text-align:center;background:rgb(20 32 15/.78);color:#fff}
 .over[hidden]{display:none}
+.over{overflow:auto}#loginTune .tuner{margin:0;width:100%;max-width:300px;color:var(--ink);padding:8px 12px}#loginTune #tunTxt{font-size:15px}
 .over h2{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 .over p{margin:0;max-width:30ch}
 .levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:360px}
@@ -83,6 +85,7 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
         <button class="b1" id="bLog">Entrar</button>
       </form>
       <p class="err" id="lErr"></p>
+      <div id="loginTune"></div>
       <button class="b2" id="bGuest">Jugar sin cuenta</button>
     </div>
     <div class="over" id="board" hidden>
@@ -117,7 +120,7 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
   .note{font-size:13px;color:var(--muted);margin-top:10px}
   </style>
   <div class="lanes" id="lanes"></div>
-  <div class="tuner">
+  <div class="tuner" id="tuner">
     <div class="tline"><span>bajo</span><span>afinado</span><span>alto</span></div>
     <div class="meter"><div class="needle" id="needle"></div></div>
     <div id="tunTxt">Tocá una cuerda</div>
@@ -288,10 +291,11 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const norm=n=>n.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9_-]/g,"");
 function who(){$("who").innerHTML=me?`Hola, <b>${esc(me.apodo)}</b> <button id="bOut">Salir</button>`:(fb?`Jugando sin cuenta <button id="bOut">Entrar</button>`:"");
   const b=$("bOut");if(b)b.onclick=async()=>{if(me){await fb.au.signOut(fb.auth);me=null}showLogin()};$("btnRank").hidden=!fb}
-function showLogin(){$("menu").hidden=true;$("login").hidden=false;$("lErr").textContent=""}
+function showLogin(){$("menu").hidden=true;$("login").hidden=false;$("lErr").textContent="";$("loginTune").appendChild($("tuner"))}
+function leaveLogin(){$("login").hidden=true;$("menu").hidden=false;$("lanes").after($("tuner"))}
 function setTab(n){newMode=n;$("tIn").classList.toggle("sel",!n);$("tNew").classList.toggle("sel",n);$("iCode").hidden=!n;$("iCode").required=n;$("bLog").textContent=n?"Crear cuenta":"Entrar";$("iPass").autocomplete=n?"new-password":"current-password";$("lErr").textContent=""}
 $("tIn").onclick=()=>setTab(false);$("tNew").onclick=()=>setTab(true);
-$("bGuest").onclick=()=>{$("login").hidden=true;$("menu").hidden=false;who()};
+$("bGuest").onclick=()=>{leaveLogin();who()};
 const MSG={"auth/email-already-in-use":"Ese apodo ya lo usa otro alumno. Elegí otro.","auth/weak-password":"La contraseña tiene que tener al menos 6 letras o números.","auth/invalid-credential":"Apodo o contraseña incorrectos.","auth/wrong-password":"Apodo o contraseña incorrectos.","auth/user-not-found":"Ese apodo no existe. ¿Querés crear una cuenta?","auth/too-many-requests":"Demasiados intentos. Esperá un rato.","auth/network-request-failed":"Sin conexión a internet."};
 $("fLog").addEventListener("submit",async e=>{e.preventDefault();const raw=$("iNick").value.trim(),n=norm(raw),pw=$("iPass").value;
   if(n.length<2){$("lErr").textContent="El apodo tiene que tener al menos 2 letras (sin espacios).";return}
@@ -302,7 +306,7 @@ $("fLog").addEventListener("submit",async e=>{e.preventDefault();const raw=$("iN
       catch(x){await c.user.delete().catch(()=>{});throw{code:"clase"}}}
     else await fb.au.signInWithEmailAndPassword(fb.auth,email,pw);
   }catch(x){$("lErr").textContent=x.code==="clase"?"El código de la clase no es correcto. Pedíselo a tu profe.":(MSG[x.code]||"No se pudo entrar. Probá de nuevo.");$("bLog").disabled=false;return}
-  $("bLog").disabled=false;$("iPass").value="";$("login").hidden=true;$("menu").hidden=false});
+  $("bLog").disabled=false;$("iPass").value="";leaveLogin()});
 async function loadUser(u){if(!u){me=null;return}const d=await fb.fs.getDoc(fb.fs.doc(fb.db,"users",u.uid));me=d.exists()?{uid:u.uid,apodo:d.data().apodo}:null}
 function save(p){return fb.fs.addDoc(fb.fs.collection(fb.db,"scores"),{uid:me.uid,apodo:me.apodo,inst,score:p,t:fb.fs.serverTimestamp()})}
 async function showRank(el){el.innerHTML="<li><span>Cargando…</span></li>";
