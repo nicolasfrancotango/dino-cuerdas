@@ -44,6 +44,12 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
 .go button{padding:8px 18px;font-weight:800;font-size:18px}
 .b1{background:var(--leaf);color:#fff}.b2{background:transparent;color:#fff;border:2px solid #fff!important}
 .err{color:#ffd2b8;font-size:15px}
+.who{font-size:15px;opacity:.9}.who button{min-height:32px;padding:0 10px;margin-left:6px;background:#fff3;color:#fff}
+.tabs{display:flex;gap:6px}.tabs button{padding:4px 16px;background:#fff3;color:#fff}.tabs button.sel{background:#fffdf3;color:#1f2a14}
+.form{display:grid;gap:8px;width:100%;max-width:280px}.form input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:0;padding:0 12px}
+.rank{margin:0;padding:0;list-style:none;width:100%;max-width:300px;text-align:left;counter-reset:r}
+.rank li{counter-increment:r;display:flex;justify-content:space-between;padding:4px 10px;border-radius:10px}
+.rank li::before{content:counter(r)".";width:1.8em}.rank li span{flex:1}.rank li.me{background:#ff6a1f}
 </style>
 <div class="wrap">
   <div class="hud">
@@ -57,16 +63,36 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
       <h2>¡A comer hojas!</h2>
       <p>Cada cuerda es un sendero (4 en cuerdas frotadas, 6 en guitarra). Tocá la nota del sendero y el dino se mueve. Comé hojas y frutas, esquivá los meteoritos.</p>
       <div class="levels inst" id="inst"></div>
-      <div class="levels" id="levels"></div>
+      <div class="levels" id="levels" hidden></div>
+      <p class="who" id="who"></p>
       <div class="go">
         <button class="b1" id="btnMic">Jugar con mi instrumento</button>
         <button class="b2" id="btnTouch">Probar con el dedo</button>
+        <button class="b2" id="btnRank">Ranking</button>
       </div>
       <p class="err" id="err"></p>
+    </div>
+    <div class="over" id="login" hidden>
+      <h2>Dino Cuerdas</h2>
+      <div class="tabs"><button id="tIn" class="sel">Entrar</button><button id="tNew">Crear cuenta</button></div>
+      <form id="fLog" class="form">
+        <input id="iNick" placeholder="Apodo" autocomplete="username" maxlength="16" required>
+        <input id="iPass" type="password" placeholder="Contraseña secreta" autocomplete="current-password" required>
+        <input id="iCode" placeholder="Código de la clase" hidden>
+        <button class="b1" id="bLog">Entrar</button>
+      </form>
+      <p class="err" id="lErr"></p>
+      <button class="b2" id="bGuest">Jugar sin cuenta</button>
+    </div>
+    <div class="over" id="board" hidden>
+      <h2 id="bTit">Ranking</h2>
+      <ol class="rank" id="rank2"></ol>
+      <button class="b1" id="bBack">Volver</button>
     </div>
     <div class="over" id="end" hidden>
       <h2>¡Fin del juego!</h2>
       <p id="endTxt"></p>
+      <ol class="rank" id="rank"></ol>
       <div class="go"><button class="b1" id="btnAgain">Otra vez</button><button class="b2" id="btnMenu">Cambiar nivel</button></div>
     </div>
   </div>
@@ -95,6 +121,7 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
   <p class="note">El juego escucha tu instrumento por el micrófono, no hacen falta auriculares. Mejor en un lugar sin mucho ruido. Más afinado = más puntos (×3 si está perfecto).</p>
 </div>
 
+<script src="config.js"></script>
 <script>
 {
 const NN=["do","do#","re","re#","mi","fa","fa#","sol","sol#","la","la#","si"];
@@ -109,7 +136,7 @@ const FN=["Cuerdas al aire","1er dedo","2do dedo","3er dedo","4to dedo"];
 let inst="violin",LEVELS=[],STR=[],NL=4;
 const hz=m=>440*2**((m-69)/12);
 function build(){const I=INST[inst];NL=I.open.length;STR=I.open.map(m=>{const s=NN[m%12];return s[0].toUpperCase()+s.slice(1)});
-  LEVELS=I.fing.map(([f,st])=>({name:FN[f],f,n:I.open.map(m=>[NN[(m+st)%12],hz(m+st)])}))}
+  LEVELS=I.fing.slice(0,1).map(([f,st])=>({name:FN[f],f,n:I.open.map(m=>[NN[(m+st)%12],hz(m+st)])}))}
 build();
 const $=id=>document.getElementById(id);
 const cv=$("cv"),ctx=cv.getContext("2d");
@@ -168,7 +195,8 @@ const mult=()=>lastCents===null?1:Math.abs(lastCents)<10?3:Math.abs(lastCents)<2
 /* ---------- juego ---------- */
 function start(){score=0;lives=3;items=[];pops=[];spawnT=0;speed=H*0.28;lane=Math.floor((NL-1)/2);dinoX=laneX(lane);hit=0;$("score").textContent=0;hearts();drawLanes();
   $("menu").hidden=true;$("end").hidden=true;running=true;t0=last=performance.now();requestAnimationFrame(loop)}
-function over(){running=false;$("endTxt").textContent=`Hiciste ${score} puntos en el nivel "${LEVELS[lvl].name}".`;$("end").hidden=false}
+function over(){running=false;$("endTxt").textContent=`Hiciste ${score} puntos con ${INST[inst].name.toLowerCase()}.`;$("end").hidden=false;$("rank").innerHTML="";
+  if(me&&score>0)save(score).then(()=>showRank($("rank"))).catch(()=>{$("endTxt").textContent+=" (No se pudo guardar el puntaje.)"});else if(me)showRank($("rank"))}
 function spawn(){
   const free=[...Array(NL).keys()].sort(()=>Math.random()-.5);
   const nMet=(Math.random()<.55?1:Math.random()<.5?2:0)+(NL>4&&Math.random()<.5?1:0);
@@ -232,6 +260,44 @@ function dino(x,y){const s=LW()*0.28,b=Math.sin(bob)*s*.06;
   ctx.fillStyle="#f48aa0";ctx.globalAlpha=.6;ctx.beginPath();ctx.arc(s*.6,-s*.4,s*.09,0,7);ctx.fill();ctx.globalAlpha=1;
   ctx.restore()}
 
+
+/* ---------- cuentas y ranking (Firebase) ---------- */
+let fb=null,me=null,newMode=false;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=n=>n.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9_-]/g,"");
+function who(){$("who").innerHTML=me?`Hola, <b>${esc(me.apodo)}</b> <button id="bOut">Salir</button>`:(fb?`Jugando sin cuenta <button id="bOut">Entrar</button>`:"");
+  const b=$("bOut");if(b)b.onclick=async()=>{if(me){await fb.au.signOut(fb.auth);me=null}showLogin()};$("btnRank").hidden=!fb}
+function showLogin(){$("menu").hidden=true;$("login").hidden=false;$("lErr").textContent=""}
+function setTab(n){newMode=n;$("tIn").classList.toggle("sel",!n);$("tNew").classList.toggle("sel",n);$("iCode").hidden=!n;$("iCode").required=n;$("bLog").textContent=n?"Crear cuenta":"Entrar";$("iPass").autocomplete=n?"new-password":"current-password";$("lErr").textContent=""}
+$("tIn").onclick=()=>setTab(false);$("tNew").onclick=()=>setTab(true);
+$("bGuest").onclick=()=>{$("login").hidden=true;$("menu").hidden=false;who()};
+const MSG={"auth/email-already-in-use":"Ese apodo ya lo usa otro alumno. Elegí otro.","auth/weak-password":"La contraseña tiene que tener al menos 6 letras o números.","auth/invalid-credential":"Apodo o contraseña incorrectos.","auth/wrong-password":"Apodo o contraseña incorrectos.","auth/user-not-found":"Ese apodo no existe. ¿Querés crear una cuenta?","auth/too-many-requests":"Demasiados intentos. Esperá un rato.","auth/network-request-failed":"Sin conexión a internet."};
+$("fLog").addEventListener("submit",async e=>{e.preventDefault();const raw=$("iNick").value.trim(),n=norm(raw),pw=$("iPass").value;
+  if(n.length<2){$("lErr").textContent="El apodo tiene que tener al menos 2 letras (sin espacios).";return}
+  $("bLog").disabled=true;$("lErr").textContent="";const email=n+"@dino-cuerdas.app";
+  try{
+    if(newMode){const c=await fb.au.createUserWithEmailAndPassword(fb.auth,email,pw);
+      try{await fb.fs.setDoc(fb.fs.doc(fb.db,"users",c.user.uid),{apodo:raw.slice(0,16),clase:$("iCode").value.trim().toUpperCase(),t:fb.fs.serverTimestamp()})}
+      catch(x){await c.user.delete().catch(()=>{});throw{code:"clase"}}}
+    else await fb.au.signInWithEmailAndPassword(fb.auth,email,pw);
+  }catch(x){$("lErr").textContent=x.code==="clase"?"El código de la clase no es correcto. Pedíselo a tu profe.":(MSG[x.code]||"No se pudo entrar. Probá de nuevo.");$("bLog").disabled=false;return}
+  $("bLog").disabled=false;$("iPass").value="";$("login").hidden=true;$("menu").hidden=false});
+async function loadUser(u){if(!u){me=null;return}const d=await fb.fs.getDoc(fb.fs.doc(fb.db,"users",u.uid));me=d.exists()?{uid:u.uid,apodo:d.data().apodo}:null}
+function save(p){return fb.fs.addDoc(fb.fs.collection(fb.db,"scores"),{uid:me.uid,apodo:me.apodo,inst,score:p,t:fb.fs.serverTimestamp()})}
+async function showRank(el){el.innerHTML="<li><span>Cargando…</span></li>";
+  try{const q=fb.fs.query(fb.fs.collection(fb.db,"scores"),fb.fs.where("inst","==",inst),fb.fs.limit(1000));const r=await fb.fs.getDocs(q);
+    const best={};r.forEach(d=>{const x=d.data();if(!best[x.uid]||x.score>best[x.uid].score)best[x.uid]=x});
+    const top=Object.values(best).sort((a,b)=>b.score-a.score).slice(0,10);
+    el.innerHTML=top.length?top.map(x=>`<li class="${me&&x.uid===me.uid?"me":""}"><span>${esc(x.apodo)}</span><b>${x.score}</b></li>`).join(""):"<li><span>Todavía nadie jugó con este instrumento.</span></li>";
+  }catch(x){el.innerHTML="<li><span>No se pudo cargar el ranking.</span></li>"}}
+$("btnRank").onclick=()=>{$("menu").hidden=true;$("board").hidden=false;$("bTit").textContent="Ranking · "+INST[inst].name;showRank($("rank2"))};
+$("bBack").onclick=()=>{$("board").hidden=true;$("menu").hidden=false};
+(async()=>{if(typeof firebaseConfig==="undefined"){who();return}
+  try{const V="https://www.gstatic.com/firebasejs/10.12.2/";
+    const [ap,au,fs]=await Promise.all([import(V+"firebase-app.js"),import(V+"firebase-auth.js"),import(V+"firebase-firestore.js")]);
+    const app=ap.initializeApp(firebaseConfig);fb={au,fs,auth:au.getAuth(app),db:fs.getFirestore(app)};
+    let first=true;au.onAuthStateChanged(fb.auth,async u=>{await loadUser(u);who();if(first){first=false;if(!me&&!running)showLogin()}});
+  }catch(x){who()}})();
 /* ---------- controles ---------- */
 $("btnMic").onclick=async()=>{$("err").textContent="";try{if(!ac)await startMic();await ac.resume();mode="mic";start()}catch(e){$("err").textContent="No pude usar el micrófono. Revisá que el navegador tenga permiso, o probá con el dedo."}};
 $("btnTouch").onclick=()=>{mode="touch";start()};
