@@ -81,7 +81,6 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
       <form id="fLog" class="form">
         <input id="iNick" placeholder="Apodo" autocomplete="username" maxlength="16" required>
         <input id="iPass" type="password" placeholder="Contraseña secreta" autocomplete="current-password" required>
-        <input id="iCode" placeholder="Código de la clase" hidden>
         <button class="b1" id="bLog">Entrar</button>
       </form>
       <p class="err" id="lErr"></p>
@@ -293,7 +292,7 @@ function who(){$("who").innerHTML=me?`Hola, <b>${esc(me.apodo)}</b> <button id="
   const b=$("bOut");if(b)b.onclick=async()=>{if(me){await fb.au.signOut(fb.auth);me=null}showLogin()};$("btnRank").hidden=!fb}
 function showLogin(){$("menu").hidden=true;$("login").hidden=false;$("lErr").textContent="";$("loginTune").appendChild($("tuner"))}
 function leaveLogin(){$("login").hidden=true;$("menu").hidden=false;$("lanes").after($("tuner"))}
-function setTab(n){newMode=n;$("tIn").classList.toggle("sel",!n);$("tNew").classList.toggle("sel",n);$("iCode").hidden=!n;$("iCode").required=n;$("bLog").textContent=n?"Crear cuenta":"Entrar";$("iPass").autocomplete=n?"new-password":"current-password";$("lErr").textContent=""}
+function setTab(n){newMode=n;$("tIn").classList.toggle("sel",!n);$("tNew").classList.toggle("sel",n);$("bLog").textContent=n?"Crear cuenta":"Entrar";$("iPass").autocomplete=n?"new-password":"current-password";$("lErr").textContent=""}
 $("tIn").onclick=()=>setTab(false);$("tNew").onclick=()=>setTab(true);
 $("bGuest").onclick=()=>{leaveLogin();who()};
 const MSG={"auth/email-already-in-use":"Ese apodo ya lo usa otro alumno. Elegí otro.","auth/weak-password":"La contraseña tiene que tener al menos 6 letras o números.","auth/invalid-credential":"Apodo o contraseña incorrectos.","auth/wrong-password":"Apodo o contraseña incorrectos.","auth/user-not-found":"Ese apodo no existe. ¿Querés crear una cuenta?","auth/too-many-requests":"Demasiados intentos. Esperá un rato.","auth/network-request-failed":"Sin conexión a internet."};
@@ -302,10 +301,10 @@ $("fLog").addEventListener("submit",async e=>{e.preventDefault();const raw=$("iN
   $("bLog").disabled=true;$("lErr").textContent="";const email=n+"@dino-cuerdas.app";
   try{
     if(newMode){const c=await fb.au.createUserWithEmailAndPassword(fb.auth,email,pw);
-      try{await fb.fs.setDoc(fb.fs.doc(fb.db,"users",c.user.uid),{apodo:raw.slice(0,16),clase:$("iCode").value.trim().toUpperCase(),t:fb.fs.serverTimestamp()})}
+      try{await fb.fs.setDoc(fb.fs.doc(fb.db,"users",c.user.uid),{apodo:raw.slice(0,16),clase:"NICOTANGO",t:fb.fs.serverTimestamp()})}
       catch(x){await c.user.delete().catch(()=>{});throw{code:"clase"}}}
     else await fb.au.signInWithEmailAndPassword(fb.auth,email,pw);
-  }catch(x){$("lErr").textContent=x.code==="clase"?"El código de la clase no es correcto. Pedíselo a tu profe.":(MSG[x.code]||"No se pudo entrar. Probá de nuevo.");$("bLog").disabled=false;return}
+  }catch(x){$("lErr").textContent=x.code==="clase"?"No se pudo crear la cuenta. Probá de nuevo.":(MSG[x.code]||"No se pudo entrar. Probá de nuevo.");$("bLog").disabled=false;return}
   $("bLog").disabled=false;$("iPass").value="";leaveLogin()});
 async function loadUser(u){if(!u){me=null;return}const d=await fb.fs.getDoc(fb.fs.doc(fb.db,"users",u.uid));me=d.exists()?{uid:u.uid,apodo:d.data().apodo}:null}
 function save(p){return fb.fs.addDoc(fb.fs.collection(fb.db,"scores"),{uid:me.uid,apodo:me.apodo,inst,score:p,t:fb.fs.serverTimestamp()})}
