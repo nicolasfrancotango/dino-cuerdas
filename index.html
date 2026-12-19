@@ -63,7 +63,7 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
     <canvas id="cv"></canvas>
     <div class="over" id="menu">
       <h2>¡A comer hojas!</h2>
-      <p>Cada cuerda es un sendero (4 en cuerdas frotadas, 6 en guitarra). Tocá la nota del sendero y el dino se mueve. Comé hojas y frutas, esquivá los meteoritos.</p>
+      <p>Cada una de las 4 cuerdas es un sendero. Tocá la nota del sendero y el dino se mueve. Comé hojas y frutas, esquivá los meteoritos.</p>
       <div class="levels inst" id="inst"></div>
       <div class="levels" id="levels" hidden></div>
       <p class="who" id="who"></p>
@@ -136,8 +136,7 @@ const INST={
   violin:{name:"Violín",open:[55,62,69,76],fing:[[0,0],[1,2],[2,4],[3,5],[4,7]]},
   viola:{name:"Viola",open:[48,55,62,69],fing:[[0,0],[1,2],[2,4],[3,5],[4,7]]},
   chelo:{name:"Chelo",open:[36,43,50,57],fing:[[0,0],[1,2],[2,3],[3,4],[4,5]]},
-  contrabajo:{name:"Contrabajo",open:[28,33,38,43],fing:[[0,0],[1,2],[2,3],[4,4]],dec:4},
-  guitarra:{name:"Guitarra",open:[40,45,50,55,59,64],fing:[[0,0],[1,1],[2,2],[3,3],[4,4]]}
+  contrabajo:{name:"Contrabajo",open:[28,33,38,43],fing:[[0,0],[1,2],[2,3],[4,4]],dec:4}
 };
 const FN=["Cuerdas al aire","1er dedo","2do dedo","3er dedo","4to dedo"];
 let inst="violin",LEVELS=[],STR=[],NL=4;
