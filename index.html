@@ -310,12 +310,12 @@ $("fLog").addEventListener("submit",async e=>{e.preventDefault();const raw=$("iN
 async function loadUser(u){if(!u){me=null;return}const d=await fb.fs.getDoc(fb.fs.doc(fb.db,"users",u.uid));me=d.exists()?{uid:u.uid,apodo:d.data().apodo}:null}
 function save(p){return fb.fs.addDoc(fb.fs.collection(fb.db,"scores"),{uid:me.uid,apodo:me.apodo,inst,score:p,t:fb.fs.serverTimestamp()})}
 async function showRank(el){el.innerHTML="<li><span>Cargando…</span></li>";
-  try{const q=fb.fs.query(fb.fs.collection(fb.db,"scores"),fb.fs.where("inst","==",inst),fb.fs.limit(1000));const r=await fb.fs.getDocs(q);
+  try{const q=fb.fs.query(fb.fs.collection(fb.db,"scores"),fb.fs.orderBy("score","desc"),fb.fs.limit(1000));const r=await fb.fs.getDocs(q);
     const best={};r.forEach(d=>{const x=d.data();if(!best[x.uid]||x.score>best[x.uid].score)best[x.uid]=x});
     const top=Object.values(best).sort((a,b)=>b.score-a.score).slice(0,10);
-    el.innerHTML=top.length?top.map(x=>`<li class="${me&&x.uid===me.uid?"me":""}"><span>${esc(x.apodo)}</span><b>${x.score}</b></li>`).join(""):"<li><span>Todavía nadie jugó con este instrumento.</span></li>";
+    el.innerHTML=top.length?top.map(x=>`<li class="${me&&x.uid===me.uid?"me":""}"><span>${esc(x.apodo)}${INST[x.inst]?` <small style="opacity:.75">· ${INST[x.inst].name}</small>`:""}</span><b>${x.score}</b></li>`).join(""):"<li><span>Todavía nadie jugó.</span></li>";
   }catch(x){el.innerHTML="<li><span>No se pudo cargar el ranking.</span></li>"}}
-$("btnRank").onclick=()=>{$("menu").hidden=true;$("board").hidden=false;$("bTit").textContent="Ranking · "+INST[inst].name;showRank($("rank2"))};
+$("btnRank").onclick=()=>{$("menu").hidden=true;$("board").hidden=false;$("bTit").textContent="Ranking";showRank($("rank2"))};
 $("bBack").onclick=()=>{$("board").hidden=true;$("menu").hidden=false};
 (async()=>{if(typeof firebaseConfig==="undefined"){who();return}
   try{const V="https://www.gstatic.com/firebasejs/10.12.2/";
