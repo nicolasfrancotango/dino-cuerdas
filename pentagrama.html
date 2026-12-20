@@ -303,7 +303,7 @@ async function showRank(el){el.innerHTML="<li><span>Cargando…</span></li>";
   try{const q=fb.fs.query(fb.fs.collection(fb.db,"scores"),fb.fs.where("inst","in",PI),fb.fs.limit(1000));const r=await fb.fs.getDocs(q);
     const best={};r.forEach(d=>{const x=d.data();if(!best[x.uid]||x.score>best[x.uid].score)best[x.uid]=x});
     const top=Object.values(best).sort((a,b)=>b.score-a.score).slice(0,10);
-    el.innerHTML=top.length?top.map(x=>{const k=String(x.inst).replace("pentagrama-","");return`<li class="${me&&x.uid===me.uid?"me":""}"><span>${esc(x.apodo)}${INST[k]?` <small>· ${INST[k].name}</small>`:""}</span><b>${Number(x.score)||0}</b></li>`}).join(""):"<li><span>Todavía nadie jugó.</span></li>";
+    el.innerHTML=top.length?top.map(x=>{const k=String(x.inst).replace("pentagrama-","");return`<li class="${me&&x.uid===me.uid?"me":""}"><span>${esc(x.apodo)}${INST[k]?` <small>(${INST[k].name})</small>`:""}</span><b>${Number(x.score)||0}</b></li>`}).join(""):"<li><span>Todavía nadie jugó.</span></li>";
   }catch(x){el.innerHTML="<li><span>No se pudo cargar el ranking.</span></li>"}}
 $("btnRank").onclick=()=>{$("menu").hidden=true;$("board").hidden=false;showRank($("rank2"))};
 $("bBack").onclick=()=>{$("board").hidden=true;$("menu").hidden=false};

@@ -54,6 +54,7 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
 .rank li{counter-increment:r;display:flex;justify-content:space-between;padding:4px 10px;border-radius:10px}
 .rank li::before{content:counter(r)".";width:1.8em}.rank li span{flex:1}.rank li.me{background:#ff6a1f}
 </style>
+<div class="page">
 <div class="wrap">
   <div class="hud">
     <h1>Dino Cuerdas</h1>
@@ -125,8 +126,13 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
     <div class="trow"><select id="tInst" aria-label="Instrumento del afinador"></select><button id="btnTune2">Activar afinador</button></div>
   </div>
   <p class="note">El juego escucha tu instrumento por el micrófono, no hacen falta auriculares. Mejor en un lugar sin mucho ruido. Más afinado = más puntos (×3 si está perfecto).</p>
-  <footer class="credit"><b>Nicolás Franco</b> · Musician &amp; Educator<br><a href="https://instagram.com/nicolasfrancotango" target="_blank" rel="noopener">@nicolasfrancotango</a> · <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=nicoleofranco@gmail.com&amp;su=Dino%20Cuerdas" target="_blank" rel="noopener">nicoleofranco@gmail.com</a></footer>
 </div>
+<aside class="boards" aria-label="Rankings">
+  <section class="bd"><h3>Ranking · Cuerdas al aire</h3><ol class="rank" id="rkC"><li><span>Cargando…</span></li></ol></section>
+  <section class="bd"><h3>Ranking · Pentagrama</h3><ol class="rank" id="rkP"><li><span>Cargando…</span></li></ol></section>
+</aside>
+</div>
+<div class="foot"><footer class="credit"><b>Nicolás Franco</b> · Musician &amp; Educator<br><a href="https://instagram.com/nicolasfrancotango" target="_blank" rel="noopener">@nicolasfrancotango</a> · <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=nicoleofranco@gmail.com&amp;su=Dino%20Cuerdas" target="_blank" rel="noopener">nicoleofranco@gmail.com</a></footer></div>
 
 <script src="config.js"></script>
 <script>
@@ -218,7 +224,7 @@ const mult=()=>lastCents===null?1:Math.abs(lastCents)<10?3:Math.abs(lastCents)<2
 function start(){score=0;lives=3;items=[];pops=[];spawnT=0;speed=H*0.28;lane=Math.floor((NL-1)/2);dinoX=laneX(lane);hit=0;$("score").textContent=0;hearts();drawLanes();
   $("menu").hidden=true;$("end").hidden=true;running=true;t0=last=performance.now();requestAnimationFrame(loop)}
 function over(){running=false;$("endTxt").textContent=`Hiciste ${score} puntos con ${INST[inst].name.toLowerCase()}.`;$("end").hidden=false;$("rank").innerHTML="";
-  if(me&&score>0)save(score).then(()=>showRank($("rank"))).catch(()=>{$("endTxt").textContent+=" (No se pudo guardar el puntaje.)"});else if(me)showRank($("rank"))}
+  if(me&&score>0)save(score).then(()=>{showRank($("rank"));boards()}).catch(()=>{$("endTxt").textContent+=" (No se pudo guardar el puntaje.)"});else if(me)showRank($("rank"))}
 function spawn(){
   const free=[...Array(NL).keys()].sort(()=>Math.random()-.5);
   const nMet=(Math.random()<.55?1:Math.random()<.5?2:0)+(NL>4&&Math.random()<.5?1:0);
@@ -306,19 +312,23 @@ $("fLog").addEventListener("submit",async e=>{e.preventDefault();const raw=$("iN
   $("bLog").disabled=false;$("iPass").value="";leaveLogin()});
 async function loadUser(u){if(!u){me=null;return}const d=await fb.fs.getDoc(fb.fs.doc(fb.db,"users",u.uid));me=d.exists()?{uid:u.uid,apodo:d.data().apodo}:null}
 function save(p){return fb.fs.addDoc(fb.fs.collection(fb.db,"scores"),{uid:me.uid,apodo:me.apodo,inst,score:p,t:fb.fs.serverTimestamp()})}
-async function showRank(el){el.innerHTML="<li><span>Cargando…</span></li>";
-  try{const q=fb.fs.query(fb.fs.collection(fb.db,"scores"),fb.fs.where("inst","in",["violin","viola","chelo","contrabajo","guitarra"]),fb.fs.limit(1000));const r=await fb.fs.getDocs(q);
-    const best={};r.forEach(d=>{const x=d.data();if(!best[x.uid]||x.score>best[x.uid].score)best[x.uid]=x});
-    const top=Object.values(best).sort((a,b)=>b.score-a.score).slice(0,10);
-    el.innerHTML=top.length?top.map(x=>`<li class="${me&&x.uid===me.uid?"me":""}"><span>${esc(x.apodo)}${INST[x.inst]?` <small style="opacity:.75">· ${INST[x.inst].name}</small>`:""}</span><b>${Number(x.score)||0}</b></li>`).join(""):"<li><span>Todavía nadie jugó.</span></li>";
-  }catch(x){el.innerHTML="<li><span>No se pudo cargar el ranking.</span></li>"}}
+const NAMES={violin:"Violín",viola:"Viola",chelo:"Chelo",contrabajo:"Contrabajo",guitarra:"Guitarra"};
+const GAMES={c:["violin","viola","chelo","contrabajo","guitarra"],p:["violin","viola","chelo","contrabajo"].map(k=>"pentagrama-"+k)};
+async function top10(g){const q=fb.fs.query(fb.fs.collection(fb.db,"scores"),fb.fs.where("inst","in",GAMES[g]),fb.fs.limit(1000));const r=await fb.fs.getDocs(q);
+  const best={};r.forEach(d=>{const x=d.data();if(!best[x.uid]||x.score>best[x.uid].score)best[x.uid]=x});
+  return Object.values(best).sort((a,b)=>b.score-a.score).slice(0,10)}
+const row=x=>{const k=String(x.inst).replace("pentagrama-","");return`<li class="${me&&x.uid===me.uid?"me":""}"><span>${esc(x.apodo)}${NAMES[k]?` <small>(${NAMES[k]})</small>`:""}</span><b>${Number(x.score)||0}</b></li>`};
+async function showRank(el,g="c"){el.innerHTML="<li><span>Cargando…</span></li>";
+  try{const t=await top10(g);el.innerHTML=t.length?t.map(row).join(""):"<li><span>Todavía nadie jugó.</span></li>"}
+  catch(x){el.innerHTML="<li><span>No se pudo cargar el ranking.</span></li>"}}
+function boards(){if(!fb)return;showRank($("rkC"),"c");showRank($("rkP"),"p")}
 $("btnRank").onclick=()=>{$("menu").hidden=true;$("board").hidden=false;$("bTit").textContent="Ranking · Cuerdas al aire";showRank($("rank2"))};
 $("bBack").onclick=()=>{$("board").hidden=true;$("menu").hidden=false};
-(async()=>{if(typeof firebaseConfig==="undefined"){who();return}
+(async()=>{if(typeof firebaseConfig==="undefined"){who();document.querySelector(".boards").hidden=true;return}
   try{const V="https://www.gstatic.com/firebasejs/10.12.2/";
     const [ap,au,fs]=await Promise.all([import(V+"firebase-app.js"),import(V+"firebase-auth.js"),import(V+"firebase-firestore.js")]);
     const app=ap.initializeApp(firebaseConfig);fb={au,fs,auth:au.getAuth(app),db:fs.getFirestore(app)};
-    let first=true;au.onAuthStateChanged(fb.auth,async u=>{await loadUser(u);who();if(first){first=false;if(!me&&!running)showLogin()}});
+    let first=true;au.onAuthStateChanged(fb.auth,async u=>{await loadUser(u);who();boards();if(first){first=false;if(!me&&!running)showLogin()}});
   }catch(x){who()}})();
 /* ---------- controles ---------- */
 $("btnMic").onclick=async()=>{$("err").textContent="";if(fb&&!me){showLogin();return}try{if(!ac)await startMic();await ac.resume();stopTune();mode="mic";start()}catch(e){$("err").textContent="No pude usar el micrófono. Revisá que el navegador tenga permiso y qué micrófono está elegido."}};
@@ -363,6 +373,13 @@ body{font-family:Sora,system-ui,sans-serif;font-size:16px}
 .who button{background:rgb(232 240 230/.15);color:var(--ink)}
 .rank li.me{background:rgb(255 181 71/.25)}
 #lanes{display:none}
+.page{display:grid;gap:8px;max-width:1100px;margin:0 auto}
+.boards{display:grid;gap:12px;padding:0 12px 8px}
+.bd{background:var(--card);border:1px solid rgb(232 240 230/.1);border-radius:16px;padding:14px 16px}
+.bd h3{margin:0 0 8px;font-size:15px;font-weight:700}
+.bd .rank{max-width:none;font-size:15px}.bd .rank li{padding:4px 8px}.bd .rank small{color:var(--muted)}
+.foot{max-width:1100px;margin:0 auto;padding:0 12px 28px}
+@media(min-width:980px){.page{grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start;padding:0 12px}.boards{padding:52px 0 0;position:sticky;top:0}.wrap{margin:0}}
 .credit{margin-top:28px;padding-top:14px;border-top:1px solid rgb(232 240 230/.12);font-size:14px;color:#9fb3a8;text-align:center}.credit b{color:#e8f0e6;font-weight:600}.credit a{color:#9fb3a8;text-decoration:none;display:inline-block;min-height:32px;line-height:32px}.credit a:hover{color:#ffb547}
 </style>
 </body>
