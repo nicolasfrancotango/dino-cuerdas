@@ -221,9 +221,9 @@ function stopTune(){tuneOn=false;$("btnTune").textContent="Afinador";$("btnTune2
 const mult=()=>lastCents===null?1:Math.abs(lastCents)<10?3:Math.abs(lastCents)<25?2:1;
 
 /* ---------- juego ---------- */
-function start(){score=0;lives=3;items=[];pops=[];spawnT=0;speed=H*0.28;lane=Math.floor((NL-1)/2);dinoX=laneX(lane);hit=0;$("score").textContent=0;hearts();drawLanes();
+function start(){document.body.classList.add("playing");score=0;lives=3;items=[];pops=[];spawnT=0;speed=H*0.28;lane=Math.floor((NL-1)/2);dinoX=laneX(lane);hit=0;$("score").textContent=0;hearts();drawLanes();
   $("menu").hidden=true;$("end").hidden=true;running=true;t0=last=performance.now();requestAnimationFrame(loop)}
-function over(){running=false;$("endTxt").textContent=`Hiciste ${score} puntos con ${INST[inst].name.toLowerCase()}.`;$("end").hidden=false;$("rank").innerHTML="";
+function over(){running=false;document.body.classList.remove("playing");$("endTxt").textContent=`Hiciste ${score} puntos con ${INST[inst].name.toLowerCase()}.`;$("end").hidden=false;$("rank").innerHTML="";
   if(me&&score>0)save(score).then(()=>{showRank($("rank"));boards()}).catch(()=>{$("endTxt").textContent+=" (No se pudo guardar el puntaje.)"});else if(me)showRank($("rank"))}
 function spawn(){
   const free=[...Array(NL).keys()].sort(()=>Math.random()-.5);
@@ -260,7 +260,7 @@ function draw(el=0){
     ctx.strokeStyle=on?"rgb(140 235 200/.95)":"rgb(232 240 230/.32)";ctx.lineWidth=w;ctx.beginPath();
     for(let y=0;y<=H;y+=8){const v=on?Math.sin(y*.09+el*40)*Math.sin(y/H*3.14)*1.6:0;y?ctx.lineTo(x+v,y):ctx.moveTo(x+v,y)}ctx.stroke()}
   ctx.fillStyle="rgb(232 240 230/.5)";ctx.font=`600 ${Math.max(12,LW()*.11)}px Sora,sans-serif`;ctx.textAlign="center";
-  for(let i=0;i<NL;i++)ctx.fillText(STR[i],laneX(i),H*.06+6);
+  for(let i=0;i<NL;i++)ctx.fillText(STR[i],laneX(i),Math.max(64,H*.1));
   ground(el);
   for(const it of items){if(it.done&&it.k!=="m")continue;const x=laneX(it.l);
     if(it.k==="m")meteor(x,it.y,it.r+el*3);else orb(x,it.y,it.k==="f")}
@@ -339,6 +339,7 @@ $("btnTune").onclick=toggleTune;$("btnTune2").onclick=toggleTune;
 $("btnAgain").onclick=start;
 $("btnMenu").onclick=()=>{$("end").hidden=true;$("menu").hidden=false};
 size();dinoX=laneX(1);draw();
+document.querySelector(".stage").append(document.querySelector(".hud"));
 }
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
@@ -378,8 +379,14 @@ body{font-family:Sora,system-ui,sans-serif;font-size:16px}
 .bd{background:var(--card);border:1px solid rgb(232 240 230/.1);border-radius:16px;padding:14px 16px}
 .bd h3{margin:0 0 8px;font-size:15px;font-weight:700}
 .bd .rank{max-width:none;font-size:15px}.bd .rank li{padding:4px 8px}.bd .rank small{color:var(--muted)}
+
+.wrap{position:relative}
+.hud{position:absolute;top:10px;z-index:3;left:14px;right:14px;margin:0;pointer-events:none;justify-content:flex-end;gap:14px;align-items:center}
+.hud h1{display:none}
+body:not(.playing) .hud{display:none}
+.hud .score{font-size:22px;text-shadow:0 1px 6px rgb(0 0 0/.6)}
 .foot{max-width:1100px;margin:0 auto;padding:0 12px 28px}
-@media(min-width:980px){.page{grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start;padding:0 12px}.boards{padding:52px 0 0;position:sticky;top:0}.wrap{margin:0}}
+@media(min-width:980px){.page{grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start;padding:0 12px}.boards{padding:12px 0 0;position:sticky;top:0}.wrap{margin:0}}
 .credit{margin-top:28px;padding-top:14px;border-top:1px solid rgb(232 240 230/.12);font-size:14px;color:#9fb3a8;text-align:center}.credit b{color:#e8f0e6;font-weight:600}.credit a{color:#9fb3a8;text-decoration:none;display:inline-block;min-height:32px;line-height:32px}.credit a:hover{color:#ffb547}
 </style>
 </body>

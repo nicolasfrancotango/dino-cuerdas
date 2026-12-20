@@ -61,6 +61,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
 .rank{margin:0;padding:0;list-style:none;width:100%;max-width:340px;text-align:left;counter-reset:r}
 .rank li{counter-increment:r;display:flex;justify-content:space-between;gap:8px;padding:5px 10px;border-radius:10px}
 .rank li::before{content:counter(r)".";width:1.8em;color:var(--muted)}.rank li span{flex:1}.rank li small{color:var(--muted)}.rank li.me{background:rgb(255 181 71/.18)}
+
+.wrap{position:relative}
+.hud{position:absolute;top:10px;z-index:3;left:14px;right:14px;margin:0;pointer-events:none;justify-content:flex-end;gap:14px;align-items:center}
+.hud h1{display:none}
+body:not(.playing) .hud{display:none}
+.hud .score{font-size:22px;text-shadow:0 1px 6px rgb(0 0 0/.6)}
 </style>
 </head>
 <body>
@@ -164,12 +170,12 @@ function msg(t){$("msg").textContent=t}
 const front=()=>items.find(it=>!it.done);
 const playable=it=>it&&it.x<=tx+sp*2.6;
 
-function start(){score=0;lives=3;eaten=0;items=[];pops=[];parts=[];prev=-1;hit=0;chomp=0;banner=null;$("score").textContent=0;livesUI();
+function start(){document.body.classList.add("playing");score=0;lives=3;eaten=0;items=[];pops=[];parts=[];prev=-1;hit=0;chomp=0;banner=null;$("score").textContent=0;livesUI();
   setStage(0);headP=4;headM=null;headC=null;win=5.5;speed=sp*4/win;
   $("menu").hidden=true;$("end").hidden=true;
   msg("Tocá la próxima nota: el dino la espera");
   running=true;last=t0=performance.now();requestAnimationFrame(loop)}
-function over(){running=false;
+function over(){running=false;document.body.classList.remove("playing");
   $("endTxt").textContent=`Llegaste a la etapa ${stage+1} (${STG[INST[inst].st][stage][0]}) · ${eaten} notas · ${score} puntos`;
   $("end").hidden=false;stopMic();$("rank").innerHTML="";
   if(me&&score>0)save(score).then(()=>showRank($("rank"))).catch(()=>{$("endTxt").textContent+=" (No se pudo guardar el puntaje.)"});else if(me)showRank($("rank"));}
@@ -313,6 +319,7 @@ $("bBack").onclick=()=>{$("board").hidden=true;$("menu").hidden=false};
     const app=ap.initializeApp(firebaseConfig);fb={au,fs,auth:au.getAuth(app),db:fs.getFirestore(app)};
     au.onAuthStateChanged(fb.auth,async u=>{await loadUser(u);who()});
   }catch(x){who()}})();
+document.querySelector(".stage").append(document.querySelector(".hud"));
 }
 </script>
 </body>
