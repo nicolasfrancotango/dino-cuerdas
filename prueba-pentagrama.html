@@ -64,7 +64,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
     <canvas id="cv"></canvas>
     <div class="over" id="menu">
       <h2>Pentagrama</h2>
-      <p>El dino estira el cuello hasta la nota que vos tocás. Cuando una nota entra en la luz, tocala para que se la coma. Empezás con cuerdas al aire y cada tanto se suman dedos y posiciones, y las notas van un poco más rápido.</p>
+      <p>Tocá una nota y el dino estira el cuello hasta esa altura y la espera. Si la nota que llega a la luz es la que tocaste, se la come. Empezás con cuerdas al aire y cada tanto se suman dedos y posiciones, y las notas van un poco más rápido.</p>
       <div class="grp"><div class="lbl">Instrumento</div><div class="row" id="inst"></div></div>
       <label class="chk"><input type="checkbox" id="names"> Mostrar el nombre de las notas</label>
       <div class="go">
@@ -141,7 +141,7 @@ const FLY=Array.from({length:26},()=>({x:rnd(),y:rnd(),p:rnd()*6.28,s:.4+rnd()*.
 const HILL=[0,1,2].map(k=>Array.from({length:14},()=>.3+rnd()*.7));
 
 /* ---------- juego ---------- */
-let win=5.5,running=false,score=0,lives=3,eaten=0,items=[],pops=[],parts=[],last=0,t0=0,clock=0,headY=0,headP=4,chomp=0,prev=-1,speed=0,hit=0;
+let win=5.5,running=false,score=0,lives=3,eaten=0,items=[],pops=[],parts=[],last=0,t0=0,clock=0,headY=0,headP=4,headM=null,headC=null,chomp=0,prev=-1,speed=0,hit=0;
 function nextNote(){let m,src=fresh.length&&Math.random()<.5?fresh:pool;do{m=src[Math.floor(Math.random()*src.length)]}while(pool.length>1&&m===prev);prev=m;return m}
 const gap=()=>sp*3.8;
 function mk(m){const s=spell(m+INST[inst].tr,enh&&Math.random()<.5);return{m,p:s.d-CLEF[INST[inst].clef].bottom,acc:s.acc,n:s.name}}
@@ -151,9 +151,9 @@ const front=()=>items.find(it=>!it.done);
 const playable=it=>it&&it.x<=tx+sp*2.6;
 
 function start(){score=0;lives=3;eaten=0;items=[];pops=[];parts=[];prev=-1;hit=0;chomp=0;banner=null;$("score").textContent=0;livesUI();
-  setStage(0);headP=4;win=5.5;speed=sp*4/win;
+  setStage(0);headP=4;headM=null;headC=null;win=5.5;speed=sp*4/win;
   $("menu").hidden=true;$("end").hidden=true;$("keys").hidden=input!=="touch";keysUI();
-  msg(input==="mic"?"Tocá la nota que entra en la luz":"Tocá el botón de la nota que entra en la luz");
+  msg(input==="mic"?"Tocá la próxima nota: el dino la espera":"Tocá el botón de la próxima nota: el dino la espera");
   running=true;last=t0=performance.now();requestAnimationFrame(loop)}
 function over(){running=false;$("keys").hidden=true;
   $("endTxt").textContent=`Llegaste a la etapa ${stage+1} (${STG[INST[inst].st][stage][0]}) · ${eaten} notas · ${score} puntos`;
@@ -168,7 +168,7 @@ function eat(cents){const it=front();if(!it)return;it.done=true;eaten++;inStage+
   const S=STG[INST[inst].st];if(inStage>=need(stage)&&stage<S.length-1){setStage(stage+1);
     banner={t:3,a:"Nuevo: "+S[stage][0],b:[...new Set(fresh.map(m=>spell(m+INST[inst].tr).name))].join(" · ")}}}
 
-function spawn(){const lastX=items.length?items[items.length-1].x:tx+sp*1.2;items.push({...mk(nextNote()),x:items.length?Math.max(W+sp*2,lastX+gap()):lastX+gap()})}
+function spawn(){const lastX=items.length?items[items.length-1].x:tx+sp*1.2;items.push({...mk(nextNote()),x:lastX+gap()})}
 
 function loop(now){if(!running)return;
   const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;chomp=Math.max(0,chomp-dt);hit=Math.max(0,hit-dt);if(banner&&(banner.t-=dt)<=0)banner=null;
@@ -176,7 +176,8 @@ function loop(now){if(!running)return;
   const el=(now-t0)/1000;win=Math.max(1.6,5.5-el*0.012-stage*0.2);speed=sp*4/win;
   while(items.filter(it=>!it.done).length<8)spawn();
   for(const it of items){if(it.done){it.f=(it.f||0)+dt;continue}it.x-=speed*dt}
-  const f=front();if(f&&f.x<tx-sp*1.4){f.done=true;f.miss=true;lives--;hit=.6;livesUI();msg(`Se escapó: era ${f.n}`);if(lives<=0){draw();over();return}}
+  const f=front();if(f&&f.x<=tx+sp*.8&&headM===f.m)eat(headC);
+  else if(f&&f.x<tx-sp*1.4){f.done=true;f.miss=true;lives--;hit=.6;livesUI();msg(`Se escapó: era ${f.n}`);if(lives<=0){draw();over();return}}
   items=items.filter(it=>!(it.done&&(it.f||0)>.4));
   pops.forEach(p=>{p.t-=dt;p.y-=sp*dt});pops=pops.filter(p=>p.t>0);
   parts.forEach(p=>{p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.94;p.vy*=.94});parts=parts.filter(p=>p.t>0);
@@ -184,12 +185,10 @@ function loop(now){if(!running)return;
 
 $("keys").onclick=e=>{const b=e.target.closest("button");if(!b||!running)return;const f=front(),pc=+b.dataset.pc,I=INST[inst];
   const cand=pool.filter(m=>((m+I.tr)%12+12)%12===pc).sort((a,c)=>Math.abs(a-(f?f.m:a))-Math.abs(c-(f?f.m:c)))[0];
-  if(cand!=null)headP=(f&&cand===f.m)?f.p:spell(cand+I.tr).d-CLEF[I.clef].bottom;
-  if(!playable(f)){msg("Todavía no llegó: esperá que la nota entre en la luz");return}
-  if(+b.dataset.pc===((f.m+INST[inst].tr)%12+12)%12)eat(null);else{msg(`No: tocaste ${b.textContent}`);hit=.3}};
+  if(cand!=null){setHead(cand,null);msg(`Tocaste ${b.textContent}`)}};
 
 /* ---------- micrófono y detección (YIN simplificado) ---------- */
-let ac=null,an=null,buf=null,stream=null,stab={n:0},wrong={m:-1,n:0};
+let ac=null,an=null,buf=null,stream=null,stab={m:-1,n:0},wrong={m:-1,n:0};
 async function startMic(){ac=new (window.AudioContext||window.webkitAudioContext)();
   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=4096;src.connect(an);buf=new Float32Array(an.fftSize)}
@@ -203,16 +202,13 @@ function pitch(){an.getFloatTimeDomainData(buf);
   for(let t=1;t<=maxT+1;t++){let s=0;for(let j=0;j<Wn;j++){const v=x[j]-x[j+t];s+=v*v}sum+=s;d[t]=s*t/(sum||1)}
   let T=-1;for(let t=minT;t<=maxT;t++){if(d[t]<0.15){while(t+1<=maxT&&d[t+1]<d[t])t++;T=t;break}}
   if(T<0)return -1;const a=d[T-1],b=d[T],c=d[T+1],den=a+c-2*b;return sr/(den?T+(a-c)/(2*den):T)}
+function setHead(m,c){const I=INST[inst];headM=m;headC=c;headP=spell(m+I.tr).d-CLEF[I.clef].bottom}
 function listen(){const f=pitch(),nd=$("needle");
   if(f<0){nd.classList.remove("live");stab.n=0;return}
-  const n=Math.round(69+12*Math.log2(f/440)),it=front();
-  headP=(it&&n===it.m)?it.p:spell(n+INST[inst].tr).d-CLEF[INST[inst].clef].bottom;
-  if(!it||!playable(it)){nd.classList.remove("live");return}
-  const c=1200*Math.log2(f/hz(it.m));
-  if(Math.abs(c)<50){nd.classList.add("live");nd.style.left=(50+Math.max(-50,Math.min(50,c)))+"%";stab.n++;wrong.n=0;if(stab.n>=3)eat(c);return}
-  stab.n=0;nd.classList.remove("live");
-  if(wrong.m===n)wrong.n++;else{wrong.m=n;wrong.n=1}
-  if(wrong.n===8){const s=spell(n+INST[inst].tr);msg(Math.abs(n-it.m)%12===0?`${s.name}, pero en otra octava`:`Eso es ${s.name}`)}}
+  const n=Math.round(69+12*Math.log2(f/440)),c=1200*Math.log2(f/hz(n));
+  nd.classList.add("live");nd.style.left=(50+Math.max(-50,Math.min(50,c)))+"%";
+  if(stab.m===n)stab.n++;else{stab.m=n;stab.n=1}
+  if(stab.n>=3){if(headM!==n)msg(`Tocaste ${spell(n+INST[inst].tr).name}`);setHead(n,c)}}
 
 /* ---------- dibujo ---------- */
 const INK="rgb(232 240 230/.62)";
@@ -252,7 +248,7 @@ function orb(it,live){const x=it.x,y=yOf(it.p),r=sp*.56,pulse=live?1+.08*Math.si
   if(names){ctx.fillStyle="rgb(232 240 230/.8)";ctx.font=`600 ${Math.max(12,sp*.62)}px Sora,sans-serif`;ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText(it.n,x,yOf(lo-1.4))}}
 
 function sauropod(){const B=sp*1.5,bx=tx-sp*6.2,gy=H-sp*.9,f=front();
-  const target=yOf(headP);headY+=(target-headY)*.2;if(!headY)headY=target;
+  const target=yOf(f&&headM===f.m?f.p:headP);headY+=(target-headY)*.2;if(!headY)headY=target;
   const hx=tx-sp*1.25,hy=headY+(chomp>0?Math.sin(chomp*30)*sp*.08:0);
   const body="#173a31",rim="rgb(99 214 176/.55)";
   ctx.fillStyle=body;
@@ -268,7 +264,7 @@ function sauropod(){const B=sp*1.5,bx=tx-sp*6.2,gy=H-sp*.9,f=front();
   ctx.beginPath();ctx.ellipse(hx-sp*.1,hy,sp*.62,sp*.36,.08,3.5,5.4);ctx.stroke();
   ctx.fillStyle="#ffc163";ctx.beginPath();ctx.arc(hx+sp*.05,hy-sp*.1,Math.max(1.5,sp*.07),0,7);ctx.fill()}
 
-function demo(){if(running)return;items=[];prev=-1;for(let k=0;k<8;k++)items.push({...mk(nextNote()),x:tx+k*gap()});headP=4;headY=0;draw()}
+function demo(){if(running)return;items=[];prev=-1;for(let k=0;k<8;k++)items.push({...mk(nextNote()),x:tx+k*gap()});headP=4;headM=null;headY=0;draw()}
 function idle(){if(!running){clock+=1/60;draw()}requestAnimationFrame(idle)}
 
 /* ---------- inicio y botones ---------- */
