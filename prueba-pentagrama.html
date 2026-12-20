@@ -23,7 +23,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
 .lives{display:flex;gap:6px}.lives i{width:10px;height:10px;border-radius:50%;background:var(--amber);opacity:.2}.lives i.on{opacity:1;box-shadow:0 0 10px var(--amber)}
 .score{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--amber)}
 .stage{position:relative;aspect-ratio:21/9;margin:0 auto;border-radius:18px;overflow:hidden;background:#0a1a1c;box-shadow:0 0 0 1px var(--line),0 24px 60px rgb(0 0 0/.45)}
-@media(max-width:600px){.stage{aspect-ratio:4/3}}
+@media(max-width:600px){.stage{aspect-ratio:auto;min-height:75vw}.stage .over{position:relative;min-height:75vw;padding:20px 14px}.stage .over>p:not(.err){display:none}.hud h1{font-size:17px}.hud h1 span{display:block}}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%}
 .over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;background:rgb(8 18 15/.82);backdrop-filter:blur(6px);overflow:auto}
 .over h2{font-size:32px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.02em}
