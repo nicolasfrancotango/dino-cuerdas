@@ -141,7 +141,7 @@ const FLY=Array.from({length:26},()=>({x:rnd(),y:rnd(),p:rnd()*6.28,s:.4+rnd()*.
 const HILL=[0,1,2].map(k=>Array.from({length:14},()=>.3+rnd()*.7));
 
 /* ---------- juego ---------- */
-let running=false,score=0,lives=3,eaten=0,items=[],pops=[],parts=[],last=0,t0=0,clock=0,headY=0,chomp=0,prev=-1,speed=0,hit=0;
+let win=5.5,running=false,score=0,lives=3,eaten=0,items=[],pops=[],parts=[],last=0,t0=0,clock=0,headY=0,chomp=0,prev=-1,speed=0,hit=0;
 function nextNote(){let m,src=fresh.length&&Math.random()<.5?fresh:pool;do{m=src[Math.floor(Math.random()*src.length)]}while(pool.length>1&&m===prev);prev=m;return m}
 const gap=()=>sp*3.8;
 function mk(m){const s=spell(m+INST[inst].tr,enh&&Math.random()<.5);return{m,p:s.d-CLEF[INST[inst].clef].bottom,acc:s.acc,n:s.name}}
@@ -151,7 +151,7 @@ const front=()=>items.find(it=>!it.done);
 const playable=it=>it&&it.x<=tx+sp*2.6;
 
 function start(){score=0;lives=3;eaten=0;items=[];pops=[];parts=[];prev=-1;hit=0;chomp=0;banner=null;$("score").textContent=0;livesUI();
-  setStage(0);speed=W*0.055;
+  setStage(0);win=5.5;speed=sp*4/win;
   $("menu").hidden=true;$("end").hidden=true;$("keys").hidden=input!=="touch";keysUI();
   msg(input==="mic"?"Tocá la nota que entra en la luz":"Tocá el botón de la nota que entra en la luz");
   running=true;last=t0=performance.now();requestAnimationFrame(loop)}
@@ -168,12 +168,12 @@ function eat(cents){const it=front();if(!it)return;it.done=true;eaten++;inStage+
   const S=STG[INST[inst].st];if(inStage>=need(stage)&&stage<S.length-1){setStage(stage+1);
     banner={t:3,a:"Nuevo: "+S[stage][0],b:[...new Set(fresh.map(m=>spell(m+INST[inst].tr).name))].join(" · ")}}}
 
-function spawn(){const lastX=items.length?items[items.length-1].x:W*0.55;items.push({...mk(nextNote()),x:Math.max(W+sp*2,lastX+gap())})}
+function spawn(){const lastX=items.length?items[items.length-1].x:tx+sp*1.2;items.push({...mk(nextNote()),x:items.length?Math.max(W+sp*2,lastX+gap()):lastX+gap()})}
 
 function loop(now){if(!running)return;
   const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;chomp=Math.max(0,chomp-dt);hit=Math.max(0,hit-dt);if(banner&&(banner.t-=dt)<=0)banner=null;
   if(input==="mic")listen();
-  const el=(now-t0)/1000;speed=W*Math.min(0.16,0.055+el*0.00025+stage*0.004);
+  const el=(now-t0)/1000;win=Math.max(1.6,5.5-el*0.012-stage*0.2);speed=sp*4/win;
   while(items.filter(it=>!it.done).length<8)spawn();
   for(const it of items){if(it.done){it.f=(it.f||0)+dt;continue}it.x-=speed*dt}
   const f=front();if(f&&f.x<tx-sp*1.4){f.done=true;f.miss=true;lives--;hit=.6;livesUI();msg(`Se escapó: era ${f.n}`);if(lives<=0){draw();over();return}}
