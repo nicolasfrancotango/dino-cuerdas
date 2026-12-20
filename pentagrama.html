@@ -53,6 +53,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
 .needle.live{opacity:1;box-shadow:0 0 8px var(--ink)}
 .note{font-size:13px;color:var(--muted);margin-top:12px;max-width:70ch}
 .tag{color:var(--amber);font-weight:600}
+.credit{margin-top:28px;padding-top:14px;border-top:1px solid rgb(232 240 230/.12);font-size:14px;color:#9fb3a8;text-align:center}.credit b{color:#e8f0e6;font-weight:600}
 .games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:rgb(232 240 230/.08);width:100%;max-width:420px}
 .games a,.games b{display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:10px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none}
 .games b{background:var(--ink);color:#0b1714}
@@ -99,6 +100,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
     <div><div class="tl"><span>bajo</span><span>afinado</span><span>alto</span></div><div class="meter"><div class="needle" id="needle"></div></div></div>
   </div>
   <p class="note">Si una nota pasa sin que la toques, perdés una vida (tenés 3). Los planetas verdes valen el doble, y los puntos valen más en las etapas avanzadas. Más afinado = más puntos (×3 si está perfecto). El juego escucha tu instrumento por el micrófono: mejor en un lugar sin mucho ruido.</p>
+  <footer class="credit"><b>Nicolás Franco</b> · Musician &amp; Educator</footer>
 </div>
 
 <script src="config.js"></script>
@@ -170,7 +172,7 @@ function start(){score=0;lives=3;eaten=0;items=[];pops=[];parts=[];prev=-1;hit=0
 function over(){running=false;
   $("endTxt").textContent=`Llegaste a la etapa ${stage+1} (${STG[INST[inst].st][stage][0]}) · ${eaten} notas · ${score} puntos`;
   $("end").hidden=false;stopMic();$("rank").innerHTML="";
-  if(me&&score>0)save(score).then(()=>showRank($("rank"))).catch(()=>{$("endTxt").textContent+=" (No se pudo guardar el puntaje.)"});else if(me)showRank($("rank"));else if(fb)$("endTxt").textContent+=" · Entrá con tu cuenta para guardar tus puntajes."}
+  if(me&&score>0)save(score).then(()=>showRank($("rank"))).catch(()=>{$("endTxt").textContent+=" (No se pudo guardar el puntaje.)"});else if(me)showRank($("rank"));}
 
 function eat(cents){const it=front();if(!it)return;it.done=true;eaten++;inStage++;chomp=.35;
   const ab=cents==null?null:Math.abs(cents),k=ab==null?1:ab<10?3:ab<25?2:1,p=10*k*(1+Math.floor(stage/3))*(it.big?2:1);score+=p;$("score").textContent=score;
@@ -284,7 +286,7 @@ size();demo();requestAnimationFrame(idle);
 document.fonts.load(`40px 'Noto Music'`,"\u{1D11E}\u{1D122}\u{1D121}♯♭").then(()=>draw()).catch(()=>{});
 $("inst").onclick=e=>{const b=e.target.closest("button");if(!b)return;inst=b.dataset.k;setStage(0);menuUI();demo()};
 $("names").onchange=e=>{names=e.target.checked;draw()};
-$("btnMic").onclick=async()=>{$("err").textContent="";
+$("btnMic").onclick=async()=>{$("err").textContent="";if(fb&&!me){$("err").innerHTML='Para jugar tenés que entrar con tu cuenta. <a href="./" style="color:#ffb547">Entrar</a>';return}
   try{await startMic();input="mic";start()}
   catch(x){stopMic();$("err").textContent="No se pudo usar el micrófono. Revisá que el navegador tenga permiso y qué micrófono está elegido."}};
 $("btnAgain").onclick=()=>{startMic().then(start).catch(()=>{$("end").hidden=true;$("menu").hidden=false})};
@@ -293,7 +295,7 @@ $("btnMenu").onclick=()=>{$("end").hidden=true;$("menu").hidden=false;msg("Eleg�
 let fb=null,me=null;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const PI=Object.keys(INST).map(k=>"pentagrama-"+k);
-function who(){$("who").innerHTML=me?`Hola, <b>${esc(me.apodo)}</b> <button id="bOut">Salir</button>`:(fb?`Jugando sin cuenta: tus puntajes no se guardan. <a href="./">Entrar</a>`:"");
+function who(){$("who").innerHTML=me?`Hola, <b>${esc(me.apodo)}</b> <button id="bOut">Salir</button>`:(fb?`Para jugar, entrá con tu cuenta. <a href="./">Entrar</a>`:"");
   const b=$("bOut");if(b)b.onclick=async()=>{await fb.au.signOut(fb.auth);me=null;who()};$("btnRank").hidden=!fb}
 async function loadUser(u){if(!u){me=null;return}const d=await fb.fs.getDoc(fb.fs.doc(fb.db,"users",u.uid));me=d.exists()?{uid:u.uid,apodo:d.data().apodo}:null}
 function save(p){return fb.fs.addDoc(fb.fs.collection(fb.db,"scores"),{uid:me.uid,apodo:me.apodo,inst:"pentagrama-"+inst,score:p,t:fb.fs.serverTimestamp()})}

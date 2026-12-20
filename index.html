@@ -85,7 +85,6 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
       </form>
       <p class="err" id="lErr"></p>
       <div id="loginTune"></div>
-      <button class="b2" id="bGuest">Jugar sin cuenta</button>
     </div>
     <div class="over" id="board" hidden>
       <h2 id="bTit">Ranking</h2>
@@ -126,6 +125,7 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
     <div class="trow"><select id="tInst" aria-label="Instrumento del afinador"></select><button id="btnTune2">Activar afinador</button></div>
   </div>
   <p class="note">El juego escucha tu instrumento por el micrófono, no hacen falta auriculares. Mejor en un lugar sin mucho ruido. Más afinado = más puntos (×3 si está perfecto).</p>
+  <footer class="credit"><b>Nicolás Franco</b> · Musician &amp; Educator</footer>
 </div>
 
 <script src="config.js"></script>
@@ -287,13 +287,12 @@ setTimeout(()=>{size();draw()},400);
 let fb=null,me=null,newMode=false;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=n=>n.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9_-]/g,"");
-function who(){$("who").innerHTML=me?`Hola, <b>${esc(me.apodo)}</b> <button id="bOut">Salir</button>`:(fb?`Jugando sin cuenta <button id="bOut">Entrar</button>`:"");
+function who(){$("who").innerHTML=me?`Hola, <b>${esc(me.apodo)}</b> <button id="bOut">Salir</button>`:(fb?`Entrá con tu cuenta para jugar <button id="bOut">Entrar</button>`:"");
   const b=$("bOut");if(b)b.onclick=async()=>{if(me){await fb.au.signOut(fb.auth);me=null}showLogin()};$("btnRank").hidden=!fb}
 function showLogin(){$("menu").hidden=true;$("login").hidden=false;$("lErr").textContent="";$("loginTune").appendChild($("tuner"))}
 function leaveLogin(){$("login").hidden=true;$("menu").hidden=false;$("lanes").after($("tuner"))}
 function setTab(n){newMode=n;$("tIn").classList.toggle("sel",!n);$("tNew").classList.toggle("sel",n);$("bLog").textContent=n?"Crear cuenta":"Entrar";$("iPass").autocomplete=n?"new-password":"current-password";$("lErr").textContent=""}
 $("tIn").onclick=()=>setTab(false);$("tNew").onclick=()=>setTab(true);
-$("bGuest").onclick=()=>{leaveLogin();who()};
 const MSG={"auth/email-already-in-use":"Ese apodo ya lo usa otro alumno. Elegí otro.","auth/weak-password":"La contraseña tiene que tener al menos 6 letras o números.","auth/invalid-credential":"Apodo o contraseña incorrectos.","auth/wrong-password":"Apodo o contraseña incorrectos.","auth/user-not-found":"Ese apodo no existe. ¿Querés crear una cuenta?","auth/too-many-requests":"Demasiados intentos. Esperá un rato.","auth/network-request-failed":"Sin conexión a internet."};
 $("fLog").addEventListener("submit",async e=>{e.preventDefault();const raw=$("iNick").value.trim(),n=norm(raw),pw=$("iPass").value;
   if(n.length<2){$("lErr").textContent="El apodo tiene que tener al menos 2 letras (sin espacios).";return}
@@ -322,7 +321,7 @@ $("bBack").onclick=()=>{$("board").hidden=true;$("menu").hidden=false};
     let first=true;au.onAuthStateChanged(fb.auth,async u=>{await loadUser(u);who();if(first){first=false;if(!me&&!running)showLogin()}});
   }catch(x){who()}})();
 /* ---------- controles ---------- */
-$("btnMic").onclick=async()=>{$("err").textContent="";try{if(!ac)await startMic();await ac.resume();stopTune();mode="mic";start()}catch(e){$("err").textContent="No pude usar el micrófono. Revisá que el navegador tenga permiso y qué micrófono está elegido."}};
+$("btnMic").onclick=async()=>{$("err").textContent="";if(fb&&!me){showLogin();return}try{if(!ac)await startMic();await ac.resume();stopTune();mode="mic";start()}catch(e){$("err").textContent="No pude usar el micrófono. Revisá que el navegador tenga permiso y qué micrófono está elegido."}};
 async function toggleTune(){if(tuneOn){stopTune();return}if(running)return;$("err").textContent="";
   try{if(!ac)await startMic();await ac.resume();tuneOn=true;$("btnTune").textContent="Parar afinador";$("btnTune2").textContent="Parar afinador";$("tunTxt").textContent="Tocá una cuerda…";tuneLoop()}
   catch(e){$("tunTxt").textContent="No pude usar el micrófono. Revisá el permiso del navegador."}}
@@ -363,6 +362,7 @@ body{font-family:Sora,system-ui,sans-serif;font-size:16px}
 .games b{background:var(--ink);color:#0b1714}
 .who button{background:rgb(232 240 230/.15);color:var(--ink)}
 .rank li.me{background:rgb(255 181 71/.25)}
+.credit{margin-top:28px;padding-top:14px;border-top:1px solid rgb(232 240 230/.12);font-size:14px;color:#9fb3a8;text-align:center}.credit b{color:#e8f0e6;font-weight:600}
 </style>
 </body>
 </html>
