@@ -95,8 +95,9 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
     <div class="over" id="end" hidden>
       <h2>¡Fin del juego!</h2>
       <p id="endTxt"></p>
+      <div id="quiz"></div>
       <ol class="rank" id="rank"></ol>
-      <div class="go"><button class="b1" id="btnAgain">Otra vez</button><button class="b2" id="btnMenu">Cambiar nivel</button></div>
+      <div class="go" id="go"><button class="b1" id="btnAgain">Otra vez</button><button class="b2" id="btnMenu">Cambiar nivel</button></div>
     </div>
   </div>
 
@@ -135,6 +136,7 @@ button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
 <div class="foot"><footer class="credit"><b>Nicolás Franco</b> · Musician &amp; Educator<br><a href="https://instagram.com/nicolasfrancotango" target="_blank" rel="noopener">@nicolasfrancotango</a> · <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=nicoleofranco@gmail.com&amp;su=Dino%20Cuerdas" target="_blank" rel="noopener">nicoleofranco@gmail.com</a></footer></div>
 
 <script src="config.js"></script>
+<script src="preguntas.js"></script>
 <script>
 {
 const NN=["do","do#","re","re#","mi","fa","fa#","sol","sol#","la","la#","si"];
@@ -223,8 +225,9 @@ const mult=()=>lastCents===null?1:Math.abs(lastCents)<10?3:Math.abs(lastCents)<2
 /* ---------- juego ---------- */
 function start(){document.body.classList.add("playing");score=0;lives=3;items=[];pops=[];spawnT=0;speed=H*0.28;lane=Math.floor((NL-1)/2);dinoX=laneX(lane);hit=0;$("score").textContent=0;hearts();drawLanes();
   $("menu").hidden=true;$("end").hidden=true;running=true;t0=last=performance.now();requestAnimationFrame(loop)}
-function over(){running=false;document.body.classList.remove("playing");$("endTxt").textContent=`Hiciste ${score} puntos con ${INST[inst].name.toLowerCase()}.`;$("end").hidden=false;$("rank").innerHTML="";
-  if(me&&score>0)save(score).then(()=>{showRank($("rank"));boards()}).catch(()=>{$("endTxt").textContent+=" (No se pudo guardar el puntaje.)"});else if(me)showRank($("rank"))}
+function over(){running=false;document.body.classList.remove("playing");$("endTxt").textContent=`Hiciste ${score} puntos con ${INST[inst].name.toLowerCase()}.`;$("end").hidden=false;$("rank").innerHTML="";$("quiz").innerHTML="";
+  const fin=total=>{$("go").hidden=false;if(me&&total>0)save(total).then(()=>{showRank($("rank"));boards()}).catch(()=>{$("endTxt").textContent+=" (No se pudo guardar el puntaje.)"});else if(me)showRank($("rank"))};
+  if(score>0&&window.DQ){$("go").hidden=true;const b=DQ.bonus(score);DQ.mostrar($("quiz"),DQ.cuerdas(inst),b,ok=>{const t=score+(ok?b:0);$("endTxt").textContent=ok?`Hiciste ${score} + ${b} = ${t} puntos con ${INST[inst].name.toLowerCase()}.`:`Hiciste ${t} puntos con ${INST[inst].name.toLowerCase()}.`;fin(t)})}else fin(score)}
 function spawn(){
   const free=[...Array(NL).keys()].sort(()=>Math.random()-.5);
   const nMet=(Math.random()<.55?1:Math.random()<.5?2:0)+(NL>4&&Math.random()<.5?1:0);

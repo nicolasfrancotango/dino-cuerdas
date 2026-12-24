@@ -97,8 +97,9 @@ body:not(.playing) .hud{display:none}
     <div class="over" id="end" hidden>
       <h2>Fin del juego</h2>
       <p id="endTxt"></p>
+      <div id="quiz"></div>
       <ol class="rank" id="rank"></ol>
-      <div class="go"><button class="b1" id="btnAgain">Otra vez</button><button class="b2" id="btnMenu">Menú</button></div>
+      <div class="go" id="go"><button class="b1" id="btnAgain">Otra vez</button><button class="b2" id="btnMenu">Menú</button></div>
     </div>
   </div>
   <div class="status">
@@ -110,6 +111,7 @@ body:not(.playing) .hud{display:none}
 </div>
 
 <script src="config.js"></script>
+<script src="preguntas.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -177,8 +179,9 @@ function start(){document.body.classList.add("playing");score=0;lives=3;eaten=0;
   running=true;last=t0=performance.now();requestAnimationFrame(loop)}
 function over(){running=false;document.body.classList.remove("playing");
   $("endTxt").textContent=`Llegaste a la etapa ${stage+1} (${STG[INST[inst].st][stage][0]}) · ${eaten} notas · ${score} puntos`;
-  $("end").hidden=false;stopMic();$("rank").innerHTML="";
-  if(me&&score>0)save(score).then(()=>showRank($("rank"))).catch(()=>{$("endTxt").textContent+=" (No se pudo guardar el puntaje.)"});else if(me)showRank($("rank"));}
+  $("end").hidden=false;stopMic();$("rank").innerHTML="";$("quiz").innerHTML="";
+  const fin=total=>{$("go").hidden=false;if(me&&total>0)save(total).then(()=>showRank($("rank"))).catch(()=>{$("endTxt").textContent+=" (No se pudo guardar el puntaje.)"});else if(me)showRank($("rank"))};
+  if(score>0&&window.DQ){$("go").hidden=true;const b=DQ.bonus(score);DQ.mostrar($("quiz"),DQ.teoria(inst),b,ok=>{if(ok)$("endTxt").textContent+=` + ${b} de la pregunta = ${score+b} puntos`;fin(score+(ok?b:0))})}else fin(score)}
 
 function eat(cents){const it=front();if(!it)return;it.done=true;eaten++;inStage++;chomp=.35;
   const ab=cents==null?null:Math.abs(cents),k=ab==null?1:ab<10?3:ab<25?2:1,p=10*k*(1+Math.floor(stage/3))*(it.big?2:1);score+=p;$("score").textContent=score;
